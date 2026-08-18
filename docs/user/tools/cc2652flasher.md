@@ -21,8 +21,11 @@ options:
     	serial baud rate
     	(default 115200)
   --boot-gpio int
-    	sysfs GPIO number of BOOT (active low: 0 selects the ROM backdoor)
+    	BOOT in the deprecated global sysfs numbering, same rule
     	(default 521)
+  --boot-line uint
+    	BOOT line offset on --gpiochip (active low: 0 selects the ROM backdoor)
+    	(default 9)
   --capture string
     	record the whole serial conversation to FILE (.session)
   --capture-note value
@@ -32,14 +35,22 @@ options:
     	none   it is already there -- plug a USB stick in with BOOT held,
     	or use whatever the board provides (the default: this tool
     	touches nothing it was not told to touch)
-    	gpio   drive RESET and BOOT over sysfs, the J80's wiring, using the
-    	--reset-gpio and --boot-gpio numbers below; Linux only
+    	gpioh1 drive RESET and BOOT yourself, the H1/J80's wiring: the
+    	GPIO character device if the kernel has it, /sys/class/gpio
+    	if that is all there is. Linux only
     	(default none)
+  --gpiochip string
+    	GPIO character device holding both lines
+    	(default /dev/gpiochip0)
   --port string
     	serial device, e.g. /dev/ttyAML2
   --reset-gpio int
-    	sysfs GPIO number of RESET (active high: 1 resets, 0 runs)
+    	RESET in the deprecated global sysfs numbering: the fallback's
+    	number, and stated alone it takes RESET off the character device
     	(default 518)
+  --reset-line uint
+    	RESET line offset on --gpiochip (active high: 1 resets, 0 runs)
+    	(default 6)
 
   --version  print the identity this binary was stamped with
 ```
@@ -53,12 +64,30 @@ options:
 | Значение | Когда |
 | --- | --- |
 | `none` (по умолчанию) | стик уже в загрузчике: воткнут с зажатой кнопкой BOOT |
-| `gpio` | плата с разведёнными линиями; утилита сама дёрнет RESET и BOOT по sysfs. Только Linux |
+| `gpioh1` | плата с распиновкой H1/J80; утилита сама дёрнет RESET и BOOT — через символьное устройство GPIO, а если его нет, через `/sys/class/gpio`. Только Linux |
 
-Полярность (по умолчанию — распиновка J80): **RESET `gpio518` активен
-высоким** (1 — сброс, 0 — работа), **BOOT `gpio521` активен низким**
-(0 — вход в загрузчик). Для другой платы задайте `--reset-gpio` и
-`--boot-gpio`.
+Полярность (распиновка H1/J80): **RESET активен высоким** (1 — сброс,
+0 — работа), **BOOT активен низким** (0 — вход в загрузчик).
+
+Линии адресуются двумя способами, потому что интерфейсов ядра тоже два:
+
+| | символьное устройство | sysfs (устаревший) |
+| --- | --- | --- |
+| RESET | `--gpiochip /dev/gpiochip0`, `--reset-line 6` | `--reset-gpio 518` |
+| BOOT | тот же чип, `--boot-line 9` | `--boot-gpio 521` |
+
+Утилита сначала пробует символьное устройство, а на `/sys/class/gpio`
+переходит, только если его нет, либо линия уже кем-то занята (обычно —
+прежним экспортом), либо узел недоступен по правам. Чем
+воспользовалась каждая линия — печатается отдельной строкой: они могут
+разойтись по разным интерфейсам.
+
+Исключение — линия, для которой вы назвали **только** глобальный номер
+(`--reset-gpio`/`--boot-gpio`) и ничего не сказали про символьное
+устройство. Тогда символьное устройство для неё не пробуется вовсе:
+адрес чипа и смещение остались бы от J80, а на вашей плате это чужие
+пины. Так работает старый способ адресации, которым платы задавали до
+появления `--gpiochip`.
 
 **USB-стик: одно втыкание — одна команда.** Пин BOOT читается только в
 момент сброса; закрытие порта возвращает чип в прошивку. `dump`, а
@@ -86,8 +115,11 @@ options:
     	serial baud rate
     	(default 115200)
   --boot-gpio int
-    	sysfs GPIO number of BOOT (active low: 0 selects the ROM backdoor)
+    	BOOT in the deprecated global sysfs numbering, same rule
     	(default 521)
+  --boot-line uint
+    	BOOT line offset on --gpiochip (active low: 0 selects the ROM backdoor)
+    	(default 9)
   --capture string
     	record the whole serial conversation to FILE (.session)
   --capture-note value
@@ -97,16 +129,24 @@ options:
     	none   it is already there -- plug a USB stick in with BOOT held,
     	or use whatever the board provides (the default: this tool
     	touches nothing it was not told to touch)
-    	gpio   drive RESET and BOOT over sysfs, the J80's wiring, using the
-    	--reset-gpio and --boot-gpio numbers below; Linux only
+    	gpioh1 drive RESET and BOOT yourself, the H1/J80's wiring: the
+    	GPIO character device if the kernel has it, /sys/class/gpio
+    	if that is all there is. Linux only
     	(default none)
+  --gpiochip string
+    	GPIO character device holding both lines
+    	(default /dev/gpiochip0)
   --out string
     	write the dump to FILE (required)
   --port string
     	serial device, e.g. /dev/ttyAML2
   --reset-gpio int
-    	sysfs GPIO number of RESET (active high: 1 resets, 0 runs)
+    	RESET in the deprecated global sysfs numbering: the fallback's
+    	number, and stated alone it takes RESET off the character device
     	(default 518)
+  --reset-line uint
+    	RESET line offset on --gpiochip (active high: 1 resets, 0 runs)
+    	(default 6)
   --size string
     	length of the dump; the default is the whole flash bank (accepts 0x hex)
     	(default 0x58000)
@@ -128,8 +168,11 @@ options:
     	serial baud rate
     	(default 115200)
   --boot-gpio int
-    	sysfs GPIO number of BOOT (active low: 0 selects the ROM backdoor)
+    	BOOT in the deprecated global sysfs numbering, same rule
     	(default 521)
+  --boot-line uint
+    	BOOT line offset on --gpiochip (active low: 0 selects the ROM backdoor)
+    	(default 9)
   --capture string
     	record the whole serial conversation to FILE (.session)
   --capture-note value
@@ -139,9 +182,13 @@ options:
     	none   it is already there -- plug a USB stick in with BOOT held,
     	or use whatever the board provides (the default: this tool
     	touches nothing it was not told to touch)
-    	gpio   drive RESET and BOOT over sysfs, the J80's wiring, using the
-    	--reset-gpio and --boot-gpio numbers below; Linux only
+    	gpioh1 drive RESET and BOOT yourself, the H1/J80's wiring: the
+    	GPIO character device if the kernel has it, /sys/class/gpio
+    	if that is all there is. Linux only
     	(default none)
+  --gpiochip string
+    	GPIO character device holding both lines
+    	(default /dev/gpiochip0)
   --image string
     	image to write: the full-flash flat binary (exactly 0x58000 bytes based
     	at 0x0) or Intel HEX covering the same range, e.g. the vendor's factory
@@ -149,8 +196,12 @@ options:
   --port string
     	serial device, e.g. /dev/ttyAML2
   --reset-gpio int
-    	sysfs GPIO number of RESET (active high: 1 resets, 0 runs)
+    	RESET in the deprecated global sysfs numbering: the fallback's
+    	number, and stated alone it takes RESET off the character device
     	(default 518)
+  --reset-line uint
+    	RESET line offset on --gpiochip (active high: 1 resets, 0 runs)
+    	(default 6)
 
   --version  print the identity this binary was stamped with
 ```
@@ -175,8 +226,8 @@ options:
 PORT=/dev/ttyAML2
 
 # плата с GPIO (J80)
-cc2652flasher probe --port $PORT --enter gpio
-cc2652flasher flash --port $PORT --enter gpio --image testsystem_client-cc2652p1.bin
+cc2652flasher probe --port $PORT --enter gpioh1
+cc2652flasher flash --port $PORT --enter gpioh1 --image testsystem_client-cc2652p1.bin
 
 # USB-стик: воткнуть с зажатым BOOT, затем
 cc2652flasher flash --port /dev/ttyUSB0 --image testsystem_client-cc2652p1.bin
