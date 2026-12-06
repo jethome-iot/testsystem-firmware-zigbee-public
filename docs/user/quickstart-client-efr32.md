@@ -43,12 +43,17 @@ zbtest-client --port $PORT --count 30
 ```
 
 ```text
-client node-a028 (0xa028) ch=25 fw=0.3.1+410
-server node-0c30 (0x0c30) rssi=-23 lqi=59
-seq=1   ack=1 rtt=4.45ms rssi=-23/-17 lqi=59/255
+client node-551b (0x551b) ch=25 fw=0.5.3+533
+server node-11db (0x11db) rssi=-27 lqi=255
+seq=1   ack=1 rtt=4.91ms rssi=-27/-28 lqi=255/255
 ...
-OK tx=30 rx=30 acked=30 loss=0% tx_failed=0 rtt=3.59/4.93/9.71ms rssi_client=-23/-23/-23 rssi_server=-17/-17/-17 lqi_client=55/58/60 lqi_server=255/255/255
+OK tx=30 rx=30 acked=30 loss=0% tx_failed=0 rtt=3.58/4.79/9.46ms rssi_client=-27/-27/-27 rssi_server=-29/-28/-28 lqi_client=255/255/255 lqi_server=255/255/255
 ```
+
+Это настоящая серия модуля EFR32MG21 (JetStick Z4) против сервера EFR32;
+пропущены только строки `seq=2`…`seq=30`. LQI у EFR32 — по шкале RAIL
+`0…255`: на такой близкой линии 255 с обеих сторон. У CC2652 шкала другая, см.
+[quick-start CC2652](quickstart-client-cc2652.md#4-прогнать-серию).
 
 Как читать:
 
